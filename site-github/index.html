@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="whatsapp-endpoint" content="/api/send-whatsapp">
+  <title>Boda Alba & Rafa — Editable en GitHub</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Georgia', serif; background-color:#f9f6f2; color:#333; line-height:1.6; }
+    header { background: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), url('https://images.unsplash.com/photo-1523430410476-0185cb1f6ff9') no-repeat center/cover; color:white; text-align:center; padding:80px 20px; }
+    section { max-width:900px; margin:40px auto; padding:0 20px; text-align:center; }
+    form { display:flex; flex-direction:column; gap:12px; background:white; padding:20px; border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,0.06); max-width:520px; margin:0 auto; }
+    input, select, textarea, button { padding:10px; border-radius:5px; border:1px solid #ccc; font-size:1em; width:100%; }
+    button { background:#c08060; color:white; border:none; cursor:pointer; }
+    .wh-msg{ margin-top:10px; padding:8px; border-radius:6px; font-size:0.95em; }
+    footer { background:#333; color:white; text-align:center; padding:20px 20px; margin-top:40px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Alba & Rafa</h1>
+    <p>16 de mayo de 2026 · Boda Religiosa</p>
+  </header>
+
+  <section>
+    <h2>Confirmación de Asistencia (Editable en GitHub)</h2>
+    <p>Edita esta página directamente desde el repositorio en GitHub para actualizar contenidos.</p>
+
+    <form name="rsvp-boda" method="POST">
+      <h3>Boda (16 de mayo)</h3>
+      <input type="text" name="nombre" placeholder="Tu nombre" required>
+      <input type="email" name="email" placeholder="Tu email" required>
+      <select name="asistencia" required>
+        <option value="">Selecciona asistencia</option>
+        <option value="Sí">Sí, asistiré</option>
+        <option value="No">No podré asistir</option>
+      </select>
+      <textarea name="mensaje" placeholder="Mensaje opcional"></textarea>
+      <button type="submit">Enviar RSVP</button>
+    </form>
+
+  </section>
+
+  <script>
+  (function(){
+    const meta = document.querySelector('meta[name="whatsapp-endpoint"]');
+    const whatsappEndpoint = (meta && meta.content) ? meta.content : '/api/send-whatsapp';
+    function showMessage(form, text, ok=true){
+      let msg = form.querySelector('.wh-msg');
+      if(!msg){
+        msg = document.createElement('p');
+        msg.className = 'wh-msg';
+        form.appendChild(msg);
+      }
+      msg.textContent = text;
+      msg.style.background = ok ? '#e6f7ea' : '#ffe6e6';
+      msg.style.color = ok ? '#1a7f3a' : '#a42a2a';
+    }
+    function attach(form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const data = {};
+        for (const [k,v] of fd.entries()) data[k]=v;
+        data.formName = form.getAttribute('name') || 'form';
+        try {
+          const resp = await fetch(whatsappEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+          if(resp.ok){
+            showMessage(form, 'Notificación enviada por WhatsApp al organizador. ✅', true);
+          } else {
+            showMessage(form, 'No se pudo enviar la notificación por WhatsApp. Se enviará la respuesta por email.', false);
+          }
+        } catch (err) {
+          console.error('Error sending to function:', err);
+          showMessage(form, 'Error al contactar el servicio de notificaciones. Se enviará la respuesta por email.', false);
+        }
+        setTimeout(()=> form.submit(), 700);
+      });
+    }
+    ['rsvp-boda'].forEach(name => {
+      const f = document.forms[name];
+      if(f) attach(f);
+    });
+  })();
+  </script>
+
+  <footer>
+    <p>Editable en GitHub · Página lista para deploy automático (Vercel)</p>
+  </footer>
+</body>
+</html>
